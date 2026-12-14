@@ -1,0 +1,37 @@
+# ===== 运行时产物：含 API Key 明文、人工批改记录、索引、接触表 =====
+work/
+output/
+历史批次/
+
+# ===== 原始数据：一律不入库，只保留一份说明文件 =====
+raw/*
+!raw/把原始数据放这里.txt
+
+# 运行时生成的标签词典（可能含真实标签名，平台会自动重建，代码有空值兜底）
+profiles/标签词典.json
+
+# ===== 双保险：防止手滑把数据/模型/压缩包传上来 =====
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.webp
+*.tif
+*.tiff
+*.sldprt
+*.prt
+*.stp
+*.step
+*.csv
+*.tar.gz
+*.zip
+*.7z
+
+# ===== Python 与系统临时文件 =====
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

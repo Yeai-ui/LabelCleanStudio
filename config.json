@@ -1,0 +1,38 @@
+{
+ "project_name": "标签清洗工作台",
+ "port": 8770,
+ "raw_dir": "raw",
+ "output_dir": "output",
+ "image_exts": [
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".bmp",
+  ".webp",
+  ".tif",
+  ".tiff"
+ ],
+ "label_image_policy": "first",
+ "label_keywords": [
+  "image",
+  "标签",
+  "label",
+  "tag",
+  "spec"
+ ],
+ "merge_same_name": true,
+ "contact_sheet": {
+  "enabled": true,
+  "per_page": 12,
+  "cols": 4,
+  "cell_w": 470,
+  "cell_h": 880,
+  "batch_count": 8
+ },
+ "no_label_prefix": "no_label",
+ "apply_mode": "copy",
+ "backup_before_inplace": "rollback",
+ "md5_verify": true,
+ "forced": {},
+ "active_batch": "批次_默认"
+}

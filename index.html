@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标签清洗工作台</title>
+<style>
+:root{
+  --bg:#0f1218; --panel:#171c26; --panel2:#1e2532; --line:#2b3444;
+  --text:#e6edf6; --muted:#8b97a8; --accent:#4c8dff; --accent2:#2f6fe0;
+  --ok:#2ecc71; --warn:#f5a623; --err:#ff6b6b; --chip:#232c3b;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}
+button,input,select,textarea{font-family:inherit}
+header{position:sticky;top:0;z-index:20;background:rgba(15,18,24,.96);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 22px}
+.hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:18px;font-weight:700;letter-spacing:.5px}
+.logo span{color:var(--accent)}
+.sub{color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;
+  padding:3px 11px;font-size:12px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--text)}
+.chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)} .chip.err{color:var(--err)}
+nav{display:flex;gap:4px;padding:0 22px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{background:none;border:none;color:var(--muted);padding:12px 18px;cursor:pointer;
+  font-size:14px;border-bottom:2px solid transparent}
+nav button:hover{color:var(--text)}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+main{padding:20px 22px 60px;max-width:1600px;margin:0 auto}
+section{display:none} section.on{display:block}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--accent);color:#fff}
+.btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--accent)}
+.btn.good{background:#1d6b45;border-color:#1d6b45;color:#fff}
+.btn.danger{background:#5a2328;border-color:#7a3038;color:#ffd9dc}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 10px;font-size:12px}
+input[type=text],select,textarea{background:var(--bg);border:1px solid var(--line);
+  color:var(--text);border-radius:8px;padding:7px 10px;outline:none}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+label.inline{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.divider{width:1px;height:22px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;display:flex;flex-direction:column}
+.card.dirty{border-color:var(--accent)}
+.card.approved{border-color:#276b48}
+.thumb{position:relative;height:200px;background:#0a0d12;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;cursor:zoom-in}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.thumb .idx{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.72);
+  border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.thumb .cnt{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.72);
+  border-radius:6px;padding:2px 8px;font-size:11px;color:var(--muted)}
+.cbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.orig{font-size:11px;color:var(--muted);word-break:break-all;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name-input{width:100%;font-size:15px;font-weight:600;padding:8px 10px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;border-radius:5px;padding:1px 7px;background:var(--chip);color:var(--muted)}
+.tag.b{color:#9ec5ff;background:#1d3358} .tag.g{color:#8ee6b0;background:#1c4632}
+.tag.o{color:#ffcf8a;background:#4a3418} .tag.r{color:#ffb3b8;background:#4a2226}
+.tag.n{color:var(--muted)}
+.note{font-size:11px;color:var(--muted);max-height:36px;overflow:hidden}
+details.more{font-size:11px;color:var(--muted)}
+details.more summary{cursor:pointer;padding:4px 0}
+.thumbsmall{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.thumbsmall img{width:52px;height:52px;object-fit:cover;border-radius:4px;cursor:zoom-in}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.panel h4{margin:16px 0 8px;font-size:13px;color:var(--muted)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;
+  white-space:pre-wrap;word-break:break-word;font-size:12px;color:#c9d6e8;
+  max-height:320px;overflow:auto}
+textarea.prompt{width:100%;height:170px;font-size:12px;line-height:1.5}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kv span{display:block;color:var(--muted);font-size:11px}
+.kv b{font-size:17px}
+.radio{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.radio label{display:flex;gap:8px;align-items:flex-start;background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;
+  min-width:280px;flex:1}
+.radio label.sel{border-color:var(--accent);background:#16233c}
+.radio strong{display:block;font-size:14px}
+.radio small{color:var(--muted);display:block;margin-top:4px}
+.result{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:12px 14px;margin-top:12px;font-size:13px}
+.result.ok{border-color:#276b48} .result.bad{border-color:#7a3038}
+.result ul{margin:6px 0 0;padding-left:20px;color:var(--muted)}
+.steps{counter-reset:s}
+.step{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:none}
+.step::before{counter-increment:s;content:counter(s);flex:0 0 28px;height:28px;
+  border-radius:50%;background:var(--accent2);color:#fff;display:flex;
+  align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.step b{display:block;margin-bottom:3px}
+.step p{margin:0;color:var(--muted);font-size:13px}
+.warnbox{background:#3a2a12;border:1px solid #6b4d1c;border-radius:8px;
+  padding:12px 14px;color:#ffd9a0;font-size:13px;margin-top:12px}
+.sheetgrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.sheetgrid a{display:block;background:var(--bg);border:1px solid var(--line);
+  border-radius:8px;padding:8px 12px;font-size:12px}
+#toast{position:fixed;right:22px;bottom:22px;z-index:99;display:flex;
+  flex-direction:column;gap:8px;align-items:flex-end}
+.msg{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:8px;padding:10px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5);
+  font-size:13px;max-width:460px}
+.msg.ok{border-left-color:var(--ok)} .msg.bad{border-left-color:var(--err)}
+.msg.warn{border-left-color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:8px}
+.kv label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+.kv input,.kv select,.kv textarea{width:100%}
+.kv .wide{grid-column:1/-1}
+.bar{height:9px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.field{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.field span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="logo">📐 <span>标签清洗工作台</span></div>
+    <div class="sub" id="rootpath"></div>
+    <div class="spacer"></div>
+    <div id="chips"></div>
+  </div>
+  <div class="hrow" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+    <span class="sub">当前批次</span>
+    <select id="batchSel" style="min-width:190px"></select>
+    <button class="btn sm" id="btnSwitchBatch">切换</button>
+    <span class="chip" id="batchMeta"></span>
+    <div class="spacer"></div>
+    <button class="btn primary sm" id="btnNewBatchGo">＋ 这是新数据 · 新建批次</button>
+  </div>
+</header>
+<nav>
+  <button class="on" data-tab="review">① 复核批改</button>
+  <button data-tab="rules">② 规则与引擎</button>
+  <button data-tab="task">③ 识别任务</button>
+  <button data-tab="apply">④ 落盘与校验</button>
+  <button data-tab="help">⑤ 使用说明</button>
+</nav>
+<main>
+
+<!-- ==================== 复核批改 ==================== -->
+<section id="tab-review" class="on">
+  <div class="toolbar">
+    <select id="filter">
+      <option value="all">全部</option>
+      <option value="pending">待复核</option>
+      <option value="approved">已通过</option>
+      <option value="edited">已批改</option>
+      <option value="nolabel">无标签</option>
+      <option value="unreadable">辨认不出</option>
+      <option value="low">低置信度</option>
+      <option value="unrecognized">待识别(未导入结果)</option>
+    </select>
+    <input type="text" id="kw" placeholder="搜索原文件夹名 / 标签名" style="width:230px">
+    <span class="chip" id="shown">显示 0 条</span>
+    <div class="divider"></div>
+    <button class="btn good" id="btnApprove">✓ 批量通过当前筛选</button>
+    <button class="btn primary" id="btnSave">💾 保存批改 <span id="dirtyN"></span></button>
+    <div class="divider"></div>
+    <button class="btn" id="btnImport2">↺ 导入识别结果</button>
+    <button class="btn" id="btnRescan">⟳ 重新扫描 raw/</button>
+    <a class="btn" href="/api/export">⬇ 导出台账 CSV</a>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" style="display:none">
+    <b>raw/ 里还没有找到可清洗的数据</b>
+    把原始数据文件夹放进 raw/ 目录，然后点「⟳ 重新扫描 raw/」即可自动生成索引与识别任务。
+  </div>
+</section>
+
+<!-- ==================== 规则与引擎 ==================== -->
+<section id="tab-rules">
+  <div class="panel">
+    <h3>① 这是新数据 · 新建批次 <span style="color:var(--muted);font-size:12px;font-weight:400">旧批次只读归档，全程不删文件</span></h3>
+    <div class="kv">
+      <div><label>新批次名</label><input type="text" id="nbName" placeholder="例：2026_12_新料号"></div>
+      <div><label>从哪份规则档案起手</label><select id="nbProfile"></select></div>
+      <div><label>识别引擎</label><select id="nbEngine">
+        <option value="paste">WorkBuddy / 粘贴（默认，零 Key）</option>
+        <option value="openai_compatible">OpenAI 兼容多模态 API</option>
+        <option value="custom">自定义脚本</option></select></div>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0">
+      <label class="inline"><input type="checkbox" id="nbDict"> 继承历史标签词典（换规律数据建议不勾）</label>
+      <label class="inline"><input type="checkbox" id="nbArchive" checked> 归档上一批 raw/ 与 output/</label>
+    </div>
+    <button class="btn primary" id="btnNewBatch">新建并切换</button>
+    <div class="result" id="newBatchResult" style="display:none"></div>
+    <p style="color:var(--muted);font-size:12px;margin:10px 0 0">
+      新建后请把新数据放进 <code>raw/</code>，再点「重新扫描」。规则档案、引擎配置、状态与台账都按批次隔离，互不污染。
+    </p>
+  </div>
+
+  <div class="panel">
+    <h3>② 规则档案 <span style="color:var(--muted);font-size:12px;font-weight:400">换数据规律就换这一份；列数/列名/哪一列是标签名全可改</span></h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <select id="profileSel" style="min-width:230px"></select>
+      <button class="btn primary sm" id="btnUseProfile">应用此档案到当前批次</button>
+      <button class="btn sm" id="btnProfileCopy">复制当前另存</button>
+      <button class="btn sm" id="btnProfileBlank">从空白模板起手</button>
+    </div>
+    <div class="kv">
+      <div><label>档案名（保存/另存用）</label><input type="text" id="pfName"></div>
+      <div><label>说明</label><input type="text" id="pfNote"></div>
+      <div><label>列分隔符</label><input type="text" id="pfSep" value="|"></div>
+      <div><label>输出列名（按分隔符分开）</label><input type="text" id="pfColumns"></div>
+      <div><label>标签名 = 第几列</label><input type="text" id="pfRoleLabel" value="3"></div>
+      <div><label>类型 = 第几列（0 = 无此列）</label><input type="text" id="pfRoleType" value="4"></div>
+      <div><label>置信度 = 第几列（0 = 无）</label><input type="text" id="pfRoleConf" value="5"></div>
+      <div><label>备注 = 第几列（0 = 无）</label><input type="text" id="pfRoleNote" value="6"></div>
+      <div><label>类型枚举（逗号分隔）</label><input type="text" id="pfTypes"></div>
+      <div><label>无标签/无编号词（逗号分隔）</label><input type="text" id="pfNoLabel"></div>
+      <div><label>其中算「辨认不出」的词</label><input type="text" id="pfUnreadable"></div>
+      <div><label>no_label 前缀</label><input type="text" id="pfPrefix" value="no_label"></div>
+      <div><label>分批数</label><input type="text" id="pfBatchCount" value="8"></div>
+      <div><label>看哪张图</label><select id="pfPolicy">
+        <option value="first">第一张（默认）</option>
+        <option value="keyword">按文件名关键词优先</option></select></div>
+      <div><label>关键词（逗号分隔）</label><input type="text" id="pfKeywords"></div>
+    </div>
+    <div style="margin-top:12px">
+      <label class="inline"><input type="checkbox" id="pfTrailing"> 备注列及之后的内容合并为备注</label>
+    </div>
+    <div style="margin-top:12px">
+      <div style="color:var(--muted);font-size:12px;margin-bottom:6px">规则正文（发给 AI 看的部分：读哪行、什么算无标签、命名习惯）</div>
+      <textarea id="pfInspect" style="width:100%;height:190px;font-size:12px;line-height:1.5"></textarea>
+    </div>
+    <div style="margin-top:10px">
+      <div style="color:var(--muted);font-size:12px;margin-bottom:6px">补充要求（可选，追加到提示词末尾）</div>
+      <textarea id="pfExtra" style="width:100%;height:60px;font-size:12px"></textarea>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="btnSaveProfile">💾 保存规则档案</button>
+      <span class="chip" id="profileHint"></span>
+    </div>
+    <details class="more" style="margin-top:14px">
+      <summary>高级：完整 JSON（可把 WorkBuddy 按样图起草的档案整份粘贴进来）</summary>
+      <textarea id="pfJson" style="width:100%;height:200px;font-size:12px;margin-top:8px"></textarea>
+      <button class="btn sm" id="btnImportJson" style="margin-top:8px">从 JSON 载入表单</button>
+      <button class="btn sm" id="btnExportJson" style="margin-top:8px">把当前表单导成 JSON</button>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h3>③ 识别引擎 <span style="color:var(--muted);font-size:12px;font-weight:400">按批次保存，换批次不串配置</span></h3>
+    <div class="radio" id="engineBox">
+      <label data-eng="paste"><input type="radio" name="eng" value="paste" checked>
+        <span><strong>WorkBuddy / 粘贴（默认）</strong>
+        <small>零依赖、零 Key、零联网。平台生成提示词，你把结果粘回来，按 schema 自动校验导入。识别的还是带上下文的 AI，准确率不受影响。</small></span></label>
+      <label data-eng="openai_compatible"><input type="radio" name="eng" value="openai_compatible">
+        <span><strong>OpenAI 兼容多模态 API</strong>
+        <small>填 base_url + api_key + model 三元组，逐张原图识别、并发、重试、断点续跑。魔搭 / 通义 / 自建端点都能接。</small></span></label>
+      <label data-eng="custom"><input type="radio" name="eng" value="custom">
+        <span><strong>自定义脚本</strong>
+        <small>留一个命令钩子：stdin 收 JSON（规则 + 单元 + 图片路径），stdout 收结果行。可接本地模型或自己的脚本。</small></span></label>
+    </div>
+    <div class="kv" id="engFields"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn primary" id="btnSaveEngine">💾 保存引擎配置</button>
+      <div class="divider"></div>
+      <button class="btn good" id="btnRecognize">▶ 一键识别</button>
+      <button class="btn" id="btnRecognizeForce">⟳ 强制重跑（忽略断点缓存）</button>
+    </div>
+    <div class="result" id="recogProgress" style="display:none"></div>
+    <div class="bar" id="recogBar" style="display:none"><i id="recogBarIn"></i></div>
+  </div>
+
+  <div class="panel">
+    <h3>④ 粘贴识别结果 <span style="color:var(--muted);font-size:12px;font-weight:400">WorkBuddy / 任何 AI 返回的数据行直接贴这里</span></h3>
+    <p style="color:var(--muted);font-size:12px;margin:0 0 8px">
+      列格式以当前规则档案为准：<code id="pasteFormat"></code>。粘贴后自动校验漏号/列数/idx，再导入初稿；人工批改不会被覆盖。
+    </p>
+    <textarea id="pasteText" style="width:100%;height:150px;font-size:12px;font-family:monospace" placeholder="1|folderA|ABC-123-45|PRINTED|high|-&#10;2|folderB|NO_LABEL|||-"></textarea>
+    <div style="margin-top:8px"><button class="btn primary" id="btnPaste">粘贴导入</button></div>
+    <div class="result" id="pasteResult" style="display:none"></div>
+  </div>
+
+  <div class="panel">
+    <h3>⑤ 历史标签词典 <span style="color:var(--muted);font-size:12px;font-weight:400">换规律数据默认关闭，避免旧命名习惯污染新数据</span></h3>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <label class="inline"><input type="checkbox" id="dictEnable"> 本批次启用词典比对（命中则提升置信度并标注，不强行改名）</label>
+      <button class="btn sm" id="btnDictExport">导出本批标签名到词典</button>
+      <span class="chip" id="dictCount">词典 0 条</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 识别任务 ==================== -->
+<section id="tab-task">
+  <div class="panel">
+    <h3>识别任务包 <span style="color:var(--muted);font-size:12px;font-weight:400">按当前批次的规则档案生成，列数与列名随之变化</span></h3>
+    <div class="kv" id="taskKV"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="btnImport">↺ 导入识别结果</button>
+      <button class="btn" id="btnCopy">📋 复制交给 AI 的提示词</button>
+      <button class="btn" id="btnRescan2">⟳ 重新扫描并重建任务</button>
+    </div>
+    <div class="result" id="importResult" style="display:none"></div>
+  </div>
+  <div class="panel">
+    <h3>交给 AI 的提示词（复制后直接发给 WorkBuddy，它会按规则批量识图并把结果写回）</h3>
+    <textarea class="prompt" id="prompt" readonly></textarea>
+  </div>
+  <div class="panel">
+    <h3>接触表 <span style="color:var(--muted);font-size:12px;font-weight:400">点击打开原图；#编号 与卡片一一对应</span></h3>
+    <div class="sheetgrid" id="sheetList"></div>
+    <div id="pilNote" class="warnbox" style="display:none"></div>
+  </div>
+  <div class="panel">
+    <h3>识别规则</h3>
+    <pre id="rules"></pre>
+  </div>
+  <div class="panel">
+    <h3>分批模板 / 已放入的结果文件</h3>
+    <div id="taskFiles" style="font-size:13px;color:var(--muted)"></div>
+  </div>
+</section>
+
+<!-- ==================== 落盘与校验 ==================== -->
+<section id="tab-apply">
+  <div class="panel">
+    <h3>落盘模式（两种都支持，随时切换）</h3>
+    <div class="radio" id="modeBox">
+      <label data-mode="copy" class="sel">
+        <input type="radio" name="mode" value="copy" checked>
+        <span><strong>复制到 output/ · 原始只读（推荐）</strong>
+        <small>raw/ 全程不动，结果复制到 output/&lt;标签名&gt;/，逐文件 MD5 校验、可重跑幂等、可回滚。换下一批数据最安全。</small></span>
+      </label>
+      <label data-mode="inplace">
+        <input type="radio" name="mode" value="inplace">
+        <span><strong>原地改名 · 直接改原始数据</strong>
+        <small>直接修改 raw/ 下的文件夹名，速度快但会动源；执行前自动写回滚清单，并需要二次确认。</small></span>
+      </label>
+    </div>
+    <label class="inline" id="confirmBox" style="display:none">
+      <input type="checkbox" id="confirmChk"> 我已备份/确认，允许原地修改 raw/ 原始数据
+    </label>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnDry">🔍 预演 dry-run（不改任何文件）</button>
+      <button class="btn primary" id="btnApply">✔ 应用到磁盘</button>
+      <button class="btn" id="btnVerify">🧪 全量校验</button>
+      <button class="btn danger" id="btnRollback">↶ 回滚原地改名</button>
+      <a class="btn" href="/api/export">⬇ 导出台账 CSV</a>
+    </div>
+    <div class="result" id="applyResult" style="display:none"></div>
+  </div>
+  <div class="panel">
+    <h3>校验报告</h3>
+    <div id="verifyBox" class="result">点「🧪 全量校验」生成：台账行数、非法字符、缺失文件夹、失效图片路径、no_label 编号、时间戳残留、output 文件数与字节。</div>
+  </div>
+</section>
+
+<!-- ==================== 使用说明 ==================== -->
+<section id="tab-help">
+  <div class="panel">
+    <h3>下次拿到原始数据，怎么用</h3>
+    <div class="steps">
+      <div class="step"><div><b>把原始数据放进 raw/</b><p>保持原有层级即可，任意文件夹名、任意层级都支持。图片用于生成缩略图与接触表；txt/csv/stp/sldprt 等其它文件原样保留，落盘时一起带走。</p></div></div>
+      <div class="step"><div><b>换数据规律时：点「这是新数据 · 新建批次」</b><p>在「② 规则与引擎」填批次名，选一份规则档案起手、挑一个识别引擎。旧批次的索引/状态/台账/引擎配置整份归档到「历史批次/」，全程只移动不删除；新批次的 raw/ 与 output/ 自动腾空。规则与引擎按批次隔离，互不污染。</p></div></div>
+      <div class="step"><div><b>定规则（这一步决定换数据能不能复用）</b><p>在「② 规则与引擎」直接改：看哪张图、读哪个字段、输出几列、哪一列是标签名、分隔符、类型枚举、无标签词、分批数。最快的一招是把新数据的几张样图发给 WorkBuddy 让它起草一份规则档案 JSON，粘进「完整 JSON」框一键载入。改完保存并「应用此档案」，提示词/分批模板/解析/校验会全部按新 schema 重建。</p></div></div>
+      <div class="step"><div><b>双击「启动.bat」或点「重新扫描 raw/」</b><p>自动完成：递归扫描 → 同名跨目录合并 → 建索引 → 接触表 → 按当前规则档案切分批次 → 生成识别规则与提示词 → 初稿台账。浏览器自动打开工作台（单实例端口保护）。</p></div></div>
+      <div class="step"><div><b>识别标签名：三种引擎任选</b><p>默认「WorkBuddy / 粘贴」：复制提示词发给 WorkBuddy，把返回的数据行粘到「④ 粘贴识别结果」→ 自动校验漏号/列数/idx 后导入。也可切「OpenAI 兼容多模态 API」（填 base_url + api_key + model，逐张原图、并发、重试、断点续跑）或「自定义脚本」。列格式以当前规则档案为准，不再写死 6 列。</p></div></div>
+      <div class="step"><div><b>在「① 复核批改」人工复核修改</b><p>每张卡片显示标签图缩略图、原文件夹名、类型/置信度、备注。直接改名字 → 点「保存批改」；可筛选、搜索、批量通过。人工复核这一层任何引擎都不跳过，是准确率的兜底。</p></div></div>
+      <div class="step"><div><b>在「④ 落盘与校验」选模式应用</b><p>先「预演 dry-run」看计划，再「应用到磁盘」。默认复制到 output/（源只读、MD5 校验、幂等）；需要直接改原名就切「原地改名」（带回滚清单 + 二次确认）。冲突自动加 -2/-3。</p></div></div>
+    </div>
+    <div class="warnbox">
+      <b>几个已经踩过的坑，项目里已固化：</b><br>
+      · 批改状态存 work/review_state.json，每次保存/应用前从磁盘重读，空提交不落盘 —— 不会再出现「多实例空状态把批改冲掉」。<br>
+      · 只开一个实例（端口 8770 占用检测）。<br>
+      · 落盘以磁盘实际状态为准自愈：改过名、手动改过名都能定位（图片文件名指纹反查兜底）。<br>
+      · 导入识别结果只重建初稿，<b>绝不覆盖人工批改记录</b>。<br>
+      · 所有路径按相对项目根保存，整个文件夹可整体拷到别的电脑/别的盘使用；无 Pillow 时自动降级为浏览器缩略图墙。<br>
+      · <b>规则档案 / 引擎配置 / 状态台账都按批次隔离</b>，切换批次会清空内存缓存，不会把上一批的批改或配置带过去。<br>
+      · <b>历史标签词典默认关闭</b>：新数据规律不同时勾了反而会污染；要继承再手动打开。<br>
+      · 三种识别引擎都只替换「读图」这一段，<b>人工复核 → 落盘 → MD5 校验</b>三层固定不动。
+    </div>
+  </div>
+  <div class="panel">
+    <h3>目录说明</h3>
+    <pre id="dirTree"></pre>
+  </div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+let DATA={items:[],stats:{}}, STATUS={}, TASK={}, dirty={}, curMode='copy';
+
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(path,opts){const r=await fetch(path,opts||{});return r.json()}
+function post(path,body){return api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})}
+function toast(msg,type){
+  const d=document.createElement('div');d.className='msg '+(type||'');d.textContent=msg;
+  $('#toast').appendChild(d);setTimeout(()=>d.remove(),4200);
+}
+function val(it){return (dirty[it.id]&&dirty[it.id].label!==undefined)?dirty[it.id].label:it.label}
+function statTag(st){
+  const m={pending:['待复核','n'],approved:['已通过','g'],edited:['已批改','b'],
+    nolabel:['无标签','o'],unreadable:['辨认不出','r'],done:['只读','n']};
+  const x=m[st]||[st,'n'];return '<span class="tag '+x[1]+'">'+x[0]+'</span>';
+}
+function typeTag(t){
+  const m={PRINTED:['印刷规格行','b'],HANDWRITTEN:['手写条','b'],NO_LABEL:['无标签','o'],
+    UNREADABLE:['辨认不出','r'],PENDING:['待识别','n'],FORCED:['强制答案','g'],DONE:['示例','n']};
+  const x=m[t]||[t,'n'];return '<span class="tag '+x[1]+'">'+x[0]+'</span>';
+}
+
+function filtered(){
+  const f=$('#filter').value, kw=$('#kw').value.trim().toLowerCase();
+  return DATA.items.filter(it=>{
+    let ok=true;
+    if(f==='low') ok=(it.conf==='low'||it.conf==='mid');
+    else if(f==='unrecognized') ok=(it.draft_source!=='识别结果' && it.type!=='FORCED');
+    else if(f!=='all') ok=(it.status===f);
+    if(ok&&kw) ok=(it.folder_id.toLowerCase().includes(kw)||String(val(it)).toLowerCase().includes(kw));
+    return ok;
+  });
+}
+
+function cardHTML(it){
+  const img=it.first_image?'/img?p='+encodeURIComponent(it.first_image):'';
+  const extra=(it.images||[]).slice(0,24).map(p=>
+    '<a href="/img?p='+encodeURIComponent(p)+'" target="_blank"><img loading="lazy" src="/img?p='+encodeURIComponent(p)+'"></a>').join('');
+  return '<div class="card '+(dirty[it.id]?'dirty':(it.status==='approved'?'approved':''))+'" data-id="'+it.id+'">'+
+    '<div class="thumb" data-zoom="'+(img?'/img?p='+encodeURIComponent(it.first_image):'')+'">'+
+      (img?'<img loading="lazy" src="'+img+'">':'<span style="color:var(--muted)">无图片</span>')+
+      '<span class="idx">#'+String(it.idx).padStart(3,'0')+'</span>'+
+      '<span class="cnt">'+it.image_count+' 张 · '+esc(it.rep_dir)+'</span>'+
+    '</div>'+
+    '<div class="cbody">'+
+      '<div class="orig" title="'+esc(it.folder_id)+'">原名：'+esc(it.folder_id)+'</div>'+
+      '<input class="name-input" data-id="'+it.id+'" value="'+esc(val(it))+'" spellcheck="false">'+
+      '<div class="tags">'+statTag(it.status)+typeTag(it.type)+
+        '<span class="tag n">置信 '+esc(it.conf||'-')+'</span>'+
+        '<span class="tag n">'+esc(it.draft_source)+'</span>'+
+        (it.applied?'<span class="tag g">已落盘</span>':'')+'</div>'+
+      (it.note?'<div class="note" title="'+esc(it.note)+'">'+esc(it.note)+'</div>':'')+
+      (extra?'<details class="more"><summary>查看该文件夹图片（'+it.image_count+'）</summary><div class="thumbsmall">'+extra+'</div></details>':'')+
+    '</div></div>';
+}
+
+function renderReview(){
+  const list=filtered();
+  $('#shown').textContent='显示 '+list.length+' / '+DATA.items.length+' 条';
+  $('#grid').innerHTML=list.map(cardHTML).join('');
+  $('#empty').style.display=DATA.items.length?'none':'block';
+  $('#dirtyN').textContent=Object.keys(dirty).length?('('+Object.keys(dirty).length+')'):'';
+}
+
+function renderHeader(){
+  const s=DATA.stats||{}, c=STATUS.cfg||{};
+  $('#rootpath').textContent=STATUS.root||'';
+  $('#chips').innerHTML=
+    '<span class="chip">批次 <b>'+esc(STATUS.batch||'-')+'</b></span>'+
+    '<span class="chip">单元 <b>'+(STATUS.units||0)+'</b></span>'+
+    '<span class="chip">已识别 <b>'+(s.recognized||0)+'</b></span>'+
+    '<span class="chip warn">待复核 <b>'+(s.pending||0)+'</b></span>'+
+    '<span class="chip ok">已通过 <b>'+(s.approved||0)+'</b></span>'+
+    '<span class="chip">自动落盘 <b>'+(s.applied||0)+'</b></span>'+
+    '<span class="chip">模式 <b>'+(c.apply_mode==='copy'?'复制 output':'原地改名')+'</b></span>'+
+    '<span class="chip '+(STATUS.pil?'ok':'warn')+'">Pillow <b>'+(STATUS.pil?'可用':'降级缩略图墙')+'</b></span>';
+  $('#dirTree').textContent=
+'LabelCleanStudio/\n'+
+'├─ 启动.bat                 双击启动（端口 8770，单实例保护）\n'+
+'├─ 开始新批次.bat           兜底归档脚本（推荐用平台里的「新建批次」）\n'+
+'├─ config.json              全局参数 + active_batch\n'+
+'├─ core.py / app.py / engines.py   引擎 / 服务 / 三种识别适配器\n'+
+'├─ index.html               本界面\n'+
+'├─ profiles/                ★规则档案（可整份替换）\n'+
+'│   ├─ 印刷规格标签_v1.json   通用示例规则档案（占位编号）\n'+
+'│   ├─ 手写贴纸_批号_v1.json  异规律示例（列数/列名/类型全不同）\n'+
+'│   ├─ 空白模板.json         新数据起手\n'+
+'│   └─ 标签词典.json         可选继承，默认关闭\n'+
+'├─ raw/                     ← 原始数据放这里（默认只读）\n'+
+'├─ output/                   复制模式的结果\n'+
+'├─ 历史批次/<批次名>/        旧批次归档（work / output / raw，只移动不删除）\n'+
+'└─ work/batches/<批次名>/     ★当前批次的全部状态，切换批次互不污染\n'+
+'    ├─ batch.json             该批次用哪份规则 / 哪个引擎 / 是否继承词典\n'+
+'    ├─ index.json             扫描索引\n'+
+'    ├─ sheets/ 识别任务/ 识别结果/\n'+
+'    ├─ review_data.json       初稿（导入识别结果时重建）\n'+
+'    ├─ review_state.json      ★人工批改记录（永远不会被导入覆盖）\n'+
+'    └─ 台账.csv / apply_log.json / rollback.json / output_manifest.json';
+}
+
+function renderTask(){
+  const t=TASK, r=t.recognition||{};
+  $('#taskKV').innerHTML=
+    '<div><span>扫描单元</span><b>'+(t.units||0)+'</b></div>'+
+    '<div><span>接触表页数</span><b>'+((t.sheets||[]).length)+'</b></div>'+
+    '<div><span>识别批次</span><b>'+((t.batches||[]).length)+'</b></div>'+
+    '<div><span>已导入识别行</span><b>'+(r.lines||0)+'</b></div>'+
+    '<div><span>未识别</span><b>'+(r.missing_count||0)+'</b></div>'+
+    '<div><span>已放结果文件</span><b>'+((t.result_files||[]).length)+'</b></div>';
+  $('#prompt').value=t.prompt||'';
+  $('#rules').textContent=t.rules||'';
+  $('#sheetList').innerHTML=(t.sheets||[]).map((f,i)=>
+    '<a href="/sheet?n='+(i+1)+'" target="_blank">📄 '+esc(f)+'</a>').join('')||'<span style="color:var(--muted)">无接触表（可直接在复核页看缩略图）</span>';
+  $('#pilNote').style.display=t.pil?'none':'block';
+  $('#pilNote').textContent='当前 Python 未安装 Pillow，已自动降级为浏览器缩略图墙（① 复核批改页每张卡片就是标签图）。若要生成 jpg 接触表，用带 Pillow 的 Python 启动，例如 Anaconda 的 python.exe。功能不受影响。';
+  $('#taskFiles').innerHTML=
+    '<p>分批模板：<code>'+((t.batches||[]).join('</code>、<code>')||'-')+'</code></p>'+
+    '<p>已放入 <code>'+esc(t.paths?t.paths.results:'work/识别结果')+'</code> 的结果文件：<code>'+
+      ((t.result_files||[]).join('</code>、<code>')||'（还没有，导入前请先放入）')+'</code></p>'+
+    (r.bad&&r.bad.length?'<p style="color:var(--warn)">格式异常行：'+esc(r.bad.join(' / '))+'</p>':'')+
+    (r.missing_count?'<p style="color:var(--warn)">还有 '+r.missing_count+' 个 idx 没识别结果，它们会保留原文件夹名作为初稿，可在平台里直接手填。</p>':'');
+}
+
+function setMode(m){
+  curMode=m;
+  document.querySelectorAll('#modeBox label').forEach(l=>
+    l.classList.toggle('sel',l.dataset.mode===m));
+  document.querySelector('input[name=mode][value='+m+']').checked=true;
+  $('#confirmBox').style.display=m==='inplace'?'inline-flex':'none';
+  post('/api/config',{apply_mode:m});
+}
+function showResult(id,r,ok){
+  const el=$(id);el.style.display='block';
+  el.className='result '+(ok?'ok':'bad');
+  let h='<b>'+esc(r.msg||(ok?'完成':'失败'))+'</b>';
+  if(r.errors&&r.errors.length) h+='<ul>'+r.errors.slice(0,12).map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>';
+  if(r.preview&&r.preview.length) h+='<ul>'+r.preview.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>';
+  if(r.ops!==undefined) h+='<div style="margin-top:6px;color:var(--muted)">操作 '+r.ops+' 处 · 文件 '+
+    (r.files||0)+' 个 · '+(r.bytes?(r.bytes/1048576).toFixed(1)+'MB':'')+
+    ' · 已就位 '+(r.already||0)+' · 自动加后缀 '+((r.suffix_fixed||[]).length)+' 条</div>';
+  el.innerHTML=h;
+}
+
+async function refreshData(){
+  STATUS=await api('/api/status');
+  DATA=await api('/api/data');
+  renderHeader();renderReview();
+}
+async function loadTask(){TASK=await api('/api/task');renderTask()}
+
+/* ==================== 批次 / 规则档案 / 引擎 ==================== */
+let BATCH={batches:[],active:'',profiles:[],engine:{}}, PROFILE={}, ENGINE={}, polling=false;
+
+async function loadBatch(){
+  BATCH=await api('/api/batches');
+  TASK=await api('/api/task');
+  PROFILE=TASK.profile_data||{};
+  ENGINE=TASK.engine||{type:'paste'};
+  renderBatch();fillProfileForm(PROFILE);renderEngineForm(ENGINE.type||'paste',ENGINE);renderTask();
+  $('#pasteFormat').textContent=(TASK.columns||[]).join(TASK.separator||'|');
+  $('#dictCount').textContent='词典 '+(TASK.dictionary_count||0)+' 条';
+  $('#dictEnable').checked=!!TASK.use_dictionary;
+}
+function renderBatch(){
+  const b=BATCH;
+  $('#batchSel').innerHTML=(b.batches||[]).map(n=>
+    '<option value="'+esc(n)+'"'+(n===b.active?' selected':'')+'>'+esc(n)+'</option>').join('');
+  $('#batchMeta').textContent='档案 '+(b.active_profile||'-')+' · 引擎 '+((b.engine&&b.engine.type)||'paste');
+  const opts=(b.profiles||[]).map(n=>
+    '<option value="'+esc(n)+'"'+(n===b.active_profile?' selected':'')+'>'+esc(n)+'</option>').join('');
+  $('#profileSel').innerHTML=opts;
+  $('#nbProfile').innerHTML=opts;
+  $('#profileHint').textContent='当前批次使用：'+(b.active_profile||'-');
+  $('#nbName').value='批次_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'_新数据';
+}
+function switchTab(tab){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+tab));
+}
+function fillProfileForm(p){
+  const sc=p.schema||{}, r=sc.roles||{}, cols=sc.columns||[], sep=sc.separator||'|';
+  $('#pfName').value=p.name||''; $('#pfNote').value=p.note||'';
+  $('#pfSep').value=sep; $('#pfColumns').value=cols.join(sep);
+  $('#pfRoleLabel').value=r.label||3; $('#pfRoleType').value=r.type||0;
+  $('#pfRoleConf').value=r.conf||0; $('#pfRoleNote').value=r.note||0;
+  $('#pfTrailing').checked=!!sc.trailing_note;
+  $('#pfTypes').value=(p.type_values||[]).join(',');
+  $('#pfNoLabel').value=(p.no_label_types||[]).join(',');
+  $('#pfUnreadable').value=(p.unreadable_types||[]).join(',');
+  $('#pfPrefix').value=p.no_label_prefix||'no_label';
+  $('#pfBatchCount').value=p.batch_count||8;
+  $('#pfPolicy').value=p.label_image_policy||'first';
+  $('#pfKeywords').value=(p.label_keywords||[]).join(',');
+  $('#pfInspect').value=p.inspect||'';
+  $('#pfExtra').value=p.prompt_extra||'';
+  $('#pfJson').value=JSON.stringify(p,null,1);
+}
+function readProfileForm(){
+  const sep=$('#pfSep').value||'|';
+  const num=id=>{const v=parseInt($(id).value,10);return isNaN(v)?0:v};
+  const list=id=>$(id).value.split(',').map(s=>s.trim()).filter(Boolean);
+  return {
+    name:$('#pfName').value.trim(), note:$('#pfNote').value.trim(),
+    inspect:$('#pfInspect').value,
+    schema:{separator:sep, columns:$('#pfColumns').value.split(sep).map(s=>s.trim()),
+      roles:{idx:1,folder_id:2,label:num('#pfRoleLabel'),type:num('#pfRoleType'),
+             conf:num('#pfRoleConf'),note:num('#pfRoleNote')},
+      trailing_note:$('#pfTrailing').checked},
+    type_values:list('#pfTypes'), no_label_types:list('#pfNoLabel'),
+    unreadable_types:list('#pfUnreadable'), no_label_prefix:$('#pfPrefix').value.trim()||'no_label',
+    batch_count:num('#pfBatchCount')||8, label_image_policy:$('#pfPolicy').value,
+    label_keywords:list('#pfKeywords'), prompt_extra:$('#pfExtra').value
+  };
+}
+function renderEngineForm(type,cfg){
+  document.querySelectorAll('#engineBox label').forEach(l=>l.classList.toggle('sel',l.dataset.eng===type));
+  const radio=document.querySelector('input[name=eng][value='+type+']');
+  if(radio)radio.checked=true;
+  const f=(id,label,val,ph)=>'<div><label>'+label+'</label><input type="text" id="'+id+
+    '" value="'+esc(val==null?'':val)+'" placeholder="'+esc(ph||'')+'"></div>';
+  let h='';
+  if(type==='openai_compatible'){
+    h=f('engBase','base_url（例 https://api-inference.modelscope.cn/v1）',cfg.base_url,'https://.../v1')
+     +f('engKey','api_key（已配置的会打码，保存时保持不变）',cfg.api_key,'sk-...')
+     +f('engModel','model',cfg.model,'Qwen/Qwen2.5-VL-...')
+     +f('engWorkers','并发数',cfg.workers||4,'4')
+     +f('engTimeout','单请求超时(秒)',cfg.timeout||60,'60')
+     +f('engRetries','失败重试次数',cfg.max_retries||2,'2')
+     +f('engTokens','max_tokens',cfg.max_tokens||512,'512');
+  }else if(type==='custom'){
+    h=f('engCmd','命令（stdin 收 JSON，stdout 收结果行）',cfg.cmd,'python my_engine.py')
+     +f('engTimeout','超时(秒)',cfg.timeout||300,'300');
+  }else{
+    h='<div class="wide"><div class="field"><span>说明</span><div style="font-size:13px;color:var(--muted)">'
+      +'不需要任何配置。在「③ 识别任务」复制「交给 AI 的提示词」发给 WorkBuddy，把返回的数据行粘到本页 ④ 即可。</div></div></div>';
+  }
+  $('#engFields').innerHTML=h;
+}
+function readEngineForm(){
+  const el=document.querySelector('input[name=eng]:checked');
+  const type=el?el.value:'paste';
+  const g=id=>{const e=$(id);return e?e.value.trim():''};
+  if(type==='openai_compatible')return {type,base_url:g('#engBase'),api_key:g('#engKey'),model:g('#engModel'),
+    workers:parseInt(g('#engWorkers'))||4,timeout:parseInt(g('#engTimeout'))||60,
+    max_retries:parseInt(g('#engRetries'))||2,max_tokens:parseInt(g('#engTokens'))||512};
+  if(type==='custom')return {type,cmd:g('#engCmd'),timeout:parseInt(g('#engTimeout'))||300};
+  return {type:'paste'};
+}
+function showRecog(s){
+  const el=$('#recogProgress');el.style.display='block';
+  const pct=s.total?Math.round(s.done/s.total*100):0;
+  $('#recogBar').style.display=(s.running||s.ok!==null)?'block':'none';
+  $('#recogBarIn').style.width=pct+'%';
+  el.className='result '+(s.ok===false?'bad':'');
+  el.innerHTML='<b>'+esc(s.msg||'')+'</b>'+
+    '<div style="color:var(--muted);margin-top:6px">引擎 '+esc(s.type||'-')+' · '+(s.done||0)+' / '+(s.total||0)+' · 失败 '+(s.failed||0)+'</div>'+
+    (s.report&&s.report.errors&&s.report.errors.length?'<ul>'+s.report.errors.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>':'');
+}
+async function pollRecognize(){
+  if(polling)return;polling=true;
+  try{
+    for(let i=0;i<600;i++){
+      const s=await api('/api/recognize/status');showRecog(s);
+      if(!s.running&&s.started)break;
+      await new Promise(r=>setTimeout(r,700));
+    }
+  }finally{polling=false}
+}
+
+$('#btnSwitchBatch').addEventListener('click',async()=>{
+  const r=await post('/api/batch/switch',{name:$('#batchSel').value});
+  toast(r.msg||'',r.ok?'ok':'bad');
+  if(r.ok){dirty={};await refreshData();await loadBatch()}
+});
+$('#btnNewBatchGo').addEventListener('click',()=>{switchTab('rules');$('#nbName').focus()});
+$('#btnNewBatch').addEventListener('click',async()=>{
+  const name=$('#nbName').value.trim();
+  if(!name){toast('请填批次名','warn');return}
+  if(!confirm('新建批次会归档上一批（只移动不删除），确认继续？'))return;
+  const r=await post('/api/batch/new',{name,profile:$('#nbProfile').value,
+    engine:{type:$('#nbEngine').value},use_dictionary:$('#nbDict').checked,
+    archive_raw:$('#nbArchive').checked});
+  showResult('#newBatchResult',r,r.ok);
+  toast(r.msg||'',r.ok?'ok':'bad');
+  if(r.ok){dirty={};await refreshData();await loadBatch()}
+});
+$('#profileSel').addEventListener('change',async()=>{
+  const r=await api('/api/profiles?name='+encodeURIComponent($('#profileSel').value));
+  fillProfileForm(r.data||{});
+});
+$('#btnUseProfile').addEventListener('click',async()=>{
+  const r=await post('/api/profile/use',{name:$('#profileSel').value});
+  toast(r.msg||'',r.ok?'ok':'bad');if(r.ok)await loadBatch();
+});
+$('#btnProfileCopy').addEventListener('click',()=>{
+  $('#pfName').value=($('#pfName').value||'规则')+'_副本';
+  toast('已改档案名，点「保存规则档案」即另存','ok');
+});
+$('#btnProfileBlank').addEventListener('click',async()=>{
+  const r=await api('/api/profiles?name='+encodeURIComponent('空白模板'));
+  fillProfileForm(r.data||{});
+  $('#pfName').value='新规则_'+Date.now().toString().slice(-6);
+  toast('已载入空白模板，改完记得保存','ok');
+});
+$('#btnSaveProfile').addEventListener('click',async()=>{
+  const data=readProfileForm();
+  if(!data.name){toast('档案名不能为空','warn');return}
+  const r=await post('/api/profile/save',{name:data.name,data});
+  toast(r.msg||'',r.ok?'ok':'bad');
+  if(r.ok){await loadBatch();$('#profileSel').value=data.name}
+});
+$('#btnImportJson').addEventListener('click',()=>{
+  try{fillProfileForm(JSON.parse($('#pfJson').value));toast('JSON 已载入表单','ok')}
+  catch(e){toast('JSON 解析失败: '+e,'bad')}
+});
+$('#btnExportJson').addEventListener('click',()=>{
+  $('#pfJson').value=JSON.stringify(readProfileForm(),null,1);toast('已把当前表单导成 JSON','ok');
+});
+document.querySelectorAll('#engineBox label').forEach(l=>l.addEventListener('click',()=>{
+  renderEngineForm(l.dataset.eng,{});
+}));
+$('#btnSaveEngine').addEventListener('click',async()=>{
+  const r=await post('/api/engine/save',{engine:readEngineForm()});
+  toast(r.msg||'',r.ok?'ok':'bad');if(r.ok)await loadBatch();
+});
+async function startRecognize(force){
+  const r=await post('/api/recognize',{force});
+  toast(r.msg||'已启动',r.ok?'ok':'bad');
+  if(r.ok)pollRecognize();
+}
+$('#btnRecognize').addEventListener('click',()=>startRecognize(false));
+$('#btnRecognizeForce').addEventListener('click',()=>{
+  if(confirm('强制重跑会清掉断点缓存、重新识别所有条目（可能重复计费），继续？'))startRecognize(true);
+});
+$('#btnPaste').addEventListener('click',async()=>{
+  const r=await post('/api/paste',{text:$('#pasteText').value});
+  showResult('#pasteResult',r,r.ok);
+  toast(r.msg||'',r.ok?'ok':'bad');
+  if(r.ok){dirty={};await refreshData();await loadTask()}
+});
+$('#dictEnable').addEventListener('change',async()=>{
+  const r=await post('/api/dictionary/toggle',{enabled:$('#dictEnable').checked});
+  toast(r.msg||'',r.ok?'ok':'bad');
+});
+$('#btnDictExport').addEventListener('click',async()=>{
+  const r=await post('/api/dictionary/export',{});
+  toast(r.msg||'',r.ok?'ok':'bad');
+  if(r.ok){await loadBatch()}
+});
+
+async function save(){
+  const entries={};
+  for(const [id,v] of Object.entries(dirty)) entries[id]={label:v.label,status:v.status||'edited'};
+  if(!Object.keys(entries).length){toast('没有待保存的修改','warn');return}
+  const r=await post('/api/save',{entries});
+  dirty={};await refreshData();
+  toast('已保存 '+r.saved+' 条批改','ok');
+}
+async function doImport(){
+  if(Object.keys(dirty).length&&!confirm('有未保存的修改，导入识别结果会重建初稿（人工批改记录不会丢，但未保存的输入会丢）。继续？')) return;
+  const r=await post('/api/import',{});
+  dirty={};await refreshData();await loadTask();
+  showResult('#importResult',r,r.ok);
+  toast(r.msg||'已导入',r.ok?'ok':'bad');
+}
+async function rescan(){
+  const r=await post('/api/rescan',{});
+  dirty={};await refreshData();await loadTask();
+  toast(r.msg||'已重新扫描','ok');
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.querySelectorAll('main section').forEach(s=>s.classList.remove('on'));
+  $('#tab-'+b.dataset.tab).classList.add('on');
+}));
+
+$('#grid').addEventListener('input',e=>{
+  if(!e.target.matches('.name-input'))return;
+  const id=e.target.dataset.id;
+  dirty[id]=Object.assign(dirty[id]||{},{label:e.target.value,status:'edited'});
+  e.target.closest('.card').classList.add('dirty');
+  $('#dirtyN').textContent='('+Object.keys(dirty).length+')';
+});
+$('#grid').addEventListener('click',e=>{
+  const z=e.target.closest('.thumb');
+  if(z&&z.dataset.zoom)window.open(z.dataset.zoom,'_blank');
+});
+$('#filter').addEventListener('change',renderReview);
+$('#kw').addEventListener('input',renderReview);
+$('#btnSave').addEventListener('click',save);
+$('#btnImport').addEventListener('click',doImport);
+$('#btnImport2').addEventListener('click',doImport);
+$('#btnRescan').addEventListener('click',rescan);
+$('#btnRescan2').addEventListener('click',rescan);
+$('#btnApprove').addEventListener('click',async()=>{
+  const list=filtered();
+  if(!list.length){toast('当前筛选没有条目','warn');return}
+  list.forEach(it=>{dirty[it.id]={label:val(it),status:'approved'}});
+  await save();renderReview();toast('已批量通过 '+list.length+' 条','ok');
+});
+$('#btnCopy').addEventListener('click',()=>{
+  const t=$('#prompt');t.select();document.execCommand('copy');toast('提示词已复制','ok');
+});
+document.querySelectorAll('#modeBox label').forEach(l=>l.addEventListener('click',()=>setMode(l.dataset.mode)));
+$('#btnDry').addEventListener('click',async()=>{
+  const r=await post('/api/apply',{mode:curMode,dry:true,confirm:false});
+  showResult('#applyResult',r,r.ok);
+});
+$('#btnApply').addEventListener('click',async()=>{
+  if(curMode==='inplace'&&!$('#confirmChk').checked){toast('原地改名需勾选二次确认','warn');return}
+  if(!confirm(curMode==='copy'?'确认把分类结果复制到 output/ 吗？（raw/ 原始数据不会改动）':'确认原地修改 raw/ 下的文件夹名吗？')) return;
+  const r=await post('/api/apply',{mode:curMode,dry:false,confirm:$('#confirmChk').checked});
+  showResult('#applyResult',r,r.ok);
+  if(r.ok){await refreshData();toast(r.msg,'ok')}else toast(r.msg,'bad');
+});
+$('#btnVerify').addEventListener('click',async()=>{
+  const v=await api('/api/verify');
+  $('#verifyBox').className='result '+(v.pass?'ok':'bad');
+  $('#verifyBox').innerHTML='<b>'+(v.pass?'✓ 校验通过':'✗ 发现问题')+'</b><ul>'+
+    '<li>台账行数 '+v.ledger_rows+' / 索引单元 '+v.units+' / 条目 '+v.items+'</li>'+
+    '<li>非法字符 '+v.illegal.length+' · 缺失文件夹 '+v.missing_folder.length+
+      ' · 失效图片路径 '+v.img_missing.length+'</li>'+
+    '<li>no_label 编号 '+(v.nl_numbers.length?v.nl_numbers[0]+'~'+v.nl_numbers[v.nl_numbers.length-1]:'无')+
+      ' · 连续 '+(v.nl_continuous?'是':'否')+'（不连续属正常批改结果，不用补号）</li>'+
+    '<li>仍为时间戳名的文件夹 '+v.leftover_timestamp.length+'</li>'+
+    '<li>output/ 目录 '+v.output_dirs+' · 文件 '+v.output_files+' · '+
+      (v.output_bytes/1048576).toFixed(1)+'MB</li>'+
+    '<li>批改状态文件 '+v.state_bytes+' bytes（37 字节即为空状态，需恢复）</li></ul>'+
+    (v.missing_folder.length?'<div style="color:var(--warn)">缺失样例：'+esc(v.missing_folder.slice(0,5).join('、'))+'</div>':'');
+  toast(v.pass?'校验通过':'校验发现问题',v.pass?'ok':'bad');
+});
+$('#btnRollback').addEventListener('click',async()=>{
+  if(!confirm('按 work/rollback.json 回滚上一次「原地改名」？'))return;
+  const r=await post('/api/rollback',{});
+  toast(r.msg,r.ok?'ok':'bad');if(r.ok)await refreshData();
+});
+
+(async function init(){
+  try{
+    await refreshData();await loadBatch();
+    if(STATUS.cfg) setMode(STATUS.cfg.apply_mode||'copy');
+  }catch(e){toast('初始化失败: '+e,'bad')}
+})();
+</script>
+</body>
+</html>

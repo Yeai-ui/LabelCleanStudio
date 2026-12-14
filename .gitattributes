@@ -1,0 +1,7 @@
+# 中文版 Windows 的 cmd.exe 要求 .bat 必须是 CRLF；
+# 否则含中文的行会被整行截断，出现「'xx' 不是内部或外部命令」。
+# 强制检出为 CRLF，与本机 core.autocrlf 设置无关。
+*.bat text eol=crlf
+
+# 其余文本文件交给 git 自动规范化（Python / HTML / JSON 对换行不敏感）
+* text=auto

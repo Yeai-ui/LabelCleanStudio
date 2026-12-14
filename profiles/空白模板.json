@@ -1,0 +1,19 @@
+{
+ "name": "空白模板",
+ "note": "新建规则档案的起点：只保留平台必需的两个锚点列 idx / folder_id，其余按新数据自己填。也可以把新数据的几张样图发给 WorkBuddy，让它起草一份完整档案后粘贴进来。",
+ "inspect": "【在这里写新数据的识别规则】\n1. 看哪张图、读哪个字段、什么情况算无标签，都写清楚。\n2. 写清命名习惯与容易混淆的字符。\n3. 输出格式由下方的 schema 自动生成，不用手写。",
+ "schema": {
+  "separator": "|",
+  "columns": ["idx", "folder_id", "标签名"],
+  "roles": {"idx": 1, "folder_id": 2, "label": 3, "type": 0, "conf": 0, "note": 0},
+  "trailing_note": false
+ },
+ "type_values": ["PENDING"],
+ "no_label_types": ["NO_LABEL"],
+ "unreadable_types": [],
+ "no_label_prefix": "no_label",
+ "label_image_policy": "first",
+ "label_keywords": ["image", "标签", "label"],
+ "batch_count": 8,
+ "prompt_extra": ""
+}

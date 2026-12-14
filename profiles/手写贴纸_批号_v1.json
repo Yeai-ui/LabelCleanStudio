@@ -1,0 +1,19 @@
+{
+ "name": "手写贴纸_批号_v1",
+ "note": "异规律示例：读贴纸上的「批号」行而不是规格行；输出 6 列但第 4 列是分区、标签名列叫「批号」；类型枚举与无标签词全部不同。用来证明规则档案可整份替换。",
+ "inspect": "【看什么】\n打开每个编号文件夹的第一张原图，找零件上手写的圆形贴纸。\n\n【读哪一行 / 取哪个名】\n1. 只抄贴纸上「批号:」后面的整串编号，保留字母、数字与连字符，例如 LOT-2307-A、B7-118。\n2. 贴纸上另有「分区」字样（如 SZ-3、GZ-1），填到第 4 列，不要混进批号。\n3. 整张图没有贴纸 -> 填 NONE。\n4. 有贴纸但糊到认不出 -> 填 BLUR，并在备注里写猜测。\n\n【命名习惯】\n批号以 LOT- 或两位字母加短横开头；不要臆造前缀。",
+ "schema": {
+  "separator": "|",
+  "columns": ["idx", "folder_id", "批号", "分区", "置信度", "备注"],
+  "roles": {"idx": 1, "folder_id": 2, "label": 3, "type": 0, "conf": 5, "note": 4},
+  "trailing_note": false
+ },
+ "type_values": ["STICKER", "NONE", "BLUR", "PENDING"],
+ "no_label_types": ["NONE", "BLUR"],
+ "unreadable_types": ["BLUR"],
+ "no_label_prefix": "no_label",
+ "label_image_policy": "first",
+ "label_keywords": ["image", "贴纸", "label", "sticker"],
+ "batch_count": 4,
+ "prompt_extra": ""
+}

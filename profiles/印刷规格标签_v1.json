@@ -1,0 +1,51 @@
+{
+ "name": "印刷规格标签_v1",
+ "note": "通用示例规则：白色印刷标签取「规格」行全称；无印刷标签取手写条/贴纸编号；整张图只有零件填 NO_LABEL。文中编号均为占位符，请按平台「② 规则与引擎」导入自己的规则档案。",
+ "inspect": "【看什么】\n对每个编号对应的文件夹，打开它的「第一张图片」(first_image) 原图判定标签名。\n接触表只用于快速定位和无标签筛查；印刷规格行在缩略图里看不清，必须看原图。\n\n【读哪一行 / 取哪个名】\n1. 优先取白色印刷标签中「规格」一行的完整内容。印刷标签通常是白色小矩形，\n   分四行：品号 / 品名 / 规格 / 仓库，右侧有二维码。只抄「规格」那一行，\n   例如 ABC-123-45、XYZ-01-02-03、PFX-200-08-19。\n   不要抄品号（纯数字如 0000000000001），不要抄库位（如 X-0-0-0）。\n2. 若图中没有印刷标签，则抄手写标签条 / 零件贴纸上的编号，原样保留字母、数字与连字符，\n   例如 100-20-03、200-03-02-16、PFX-ALT-01-02-03。\n   手写体易混淆：注意 0/O/D、2/Z、1/7、5/S、8/B、6/G。\n3. 若整张图只有零件、料盒、货架实拍，完全没有任何标签 -> 填 NO_LABEL。\n4. 若标签存在但文字实在辨认不出 -> 填 UNREADABLE，并在备注里写最好的猜测。\n\n【命名习惯】\n标签名一般是「字母前缀 + 数字段 + 连字符」，例如：\n100-18-04、PFX-250-04-02、200-23-01-00、12X-04-02-00、\nPFX-ALT-01-02-03、PFX-MP001-01-01、1000-001(A)、2XY-02-04-05。\n不要臆造前缀，抄不清就按原样写。",
+ "schema": {
+  "separator": "|",
+  "columns": [
+   "idx",
+   "folder_id",
+   "标签名",
+   "类型",
+   "置信度",
+   "备注"
+  ],
+  "roles": {
+   "idx": 1,
+   "folder_id": 2,
+   "label": 3,
+   "type": 4,
+   "conf": 5,
+   "note": 6
+  },
+  "trailing_note": true
+ },
+ "type_values": [
+  "PRINTED",
+  "HANDWRITTEN",
+  "NO_LABEL",
+  "UNREADABLE",
+  "FORCED",
+  "PENDING"
+ ],
+ "no_label_types": [
+  "NO_LABEL",
+  "UNREADABLE"
+ ],
+ "unreadable_types": [
+  "UNREADABLE"
+ ],
+ "no_label_prefix": "no_label",
+ "label_image_policy": "first",
+ "label_keywords": [
+  "image",
+  "标签",
+  "label",
+  "tag",
+  "spec"
+ ],
+ "batch_count": 8,
+ "prompt_extra": ""
+}
